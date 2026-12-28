@@ -14,6 +14,7 @@ use smooth_core::color::{Color, Palette};
 use smooth_core::config::{Agents, Config, DiskShows, Edge, Glass, Hide, Island, MotionSpeed, MotionStyle, Seat, Theme};
 use smooth_core::edit::TextBox;
 use smooth_core::i18n::tr;
+use smooth_core::layout::{same_size, Sight};
 use smooth_core::release::{Memory, News, Version};
 use smooth_core::stash::StashKind;
 use smooth_core::store::{self, KeptTimer};
@@ -1222,7 +1223,13 @@ impl App {
     }
 
     fn monitors(&self) -> Vec<util::Monitor> {
-        let all = util::monitors();
+        let mut all = util::monitors();
+        if self.st.cfg.bar.same_size {
+            let sights: Vec<_> = all.iter().map(|m| Sight { w: m.w as f32, h: m.h as f32, scale: m.scale, density: m.density }).collect();
+            for (m, k) in all.iter_mut().zip(same_size(&sights)) {
+                m.scale = k;
+            }
+        }
         match self.run.screens {
             0 if self.st.cfg.bar.all_screens => all,
             0 => all.into_iter().take(1).collect(),
@@ -2124,7 +2131,7 @@ impl App {
             }
             self.after(Tick::Restyle, 25);
         }
-        if was.general.size != now.general.size || was.bar.edge != now.bar.edge || was.bar.all_screens != now.bar.all_screens {
+        if was.general.size != now.general.size || was.bar.edge != now.bar.edge || was.bar.all_screens != now.bar.all_screens || was.bar.same_size != now.bar.same_size {
             let open = self.shown.panel.clone();
             self.start_over();
             // Stay in the settings while trying things out.

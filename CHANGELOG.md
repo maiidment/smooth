@@ -3,6 +3,14 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## Unreleased
+
+- The bar is as large on every screen as on the main one, whatever their resolution. "Same size on every screen" under Settings → Bar
+  turns this off.
+- The pill can be dragged along the bar like the other islands.
+- The button for Start looks like the one of Windows.
+- New versions come from this fork.
+
 ## 0.6.0
 
 ### New

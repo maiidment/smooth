@@ -177,6 +177,8 @@ What a screen shows of the bar is one of four things (`Side` in `shell/overlay.r
 of the screen, or nothing. A pure function decides, from whether the bar is unwanted there (a full-screen window, the setting, a window that
 reaches it), whether the pointer called it back, whether something of it is open, and whether the pill has something to say.
 
+- Every screen gets the scale that makes the bar as large as on the main one (`same_size` in `core/layout.rs`): by the pixels per inch
+  the screens report, or by their resolution when one of them reports none or nonsense.
 - The islands are one row in the middle of the screen. A pill that comes out alone takes the middle itself, and slides to its place in the row
   if the rest of the bar follows.
 - With nothing to show, the window is hidden too, so the system can hand the screen to a video or a game directly.

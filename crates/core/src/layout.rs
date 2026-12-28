@@ -112,6 +112,35 @@ pub fn input_bounds(boxes: &[(i32, i32, i32, i32, i32)], w: i32, h: i32) -> (i32
     }
 }
 
+/// What decides how large things look on a screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sight {
+    /// Pixels.
+    pub w: f32,
+    pub h: f32,
+    /// What Windows is told to enlarge by.
+    pub scale: f32,
+    /// Pixels per inch as the screen itself says, 0 if it does not.
+    pub density: f32,
+}
+
+/// Scales that make things as large to the eye on every screen as on the first one.
+pub fn same_size(screens: &[Sight]) -> Vec<f32> {
+    /// Below this, words are hard to read.
+    const LEAST: f32 = 0.75;
+    /// How much larger everything may get to keep the smallest above that.
+    const LIFT: f32 = 1.4;
+    let Some(main) = screens.first() else { return vec![] };
+    // Some screens do not know their size, or tell nonsense, and a television is looked at from afar.
+    let known = screens.iter().all(|s| s.density > 0.0 && (9.0..=50.0).contains(&(s.w.hypot(s.h) / s.density)));
+    // Then the same share of the screen has to do; the short side counts, as a screen may be turned.
+    let fine = |s: &Sight| if known { s.density } else { s.w.min(s.h).max(1.0) };
+    let v: Vec<f32> = screens.iter().map(|s| main.scale * fine(s) / fine(main)).collect();
+    let least = v.iter().copied().fold(f32::MAX, f32::min);
+    let lift = if v.len() > 1 { (LEAST / least).clamp(1.0, LIFT) } else { 1.0 };
+    v.into_iter().map(|k| (k * lift).max(LEAST)).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -122,6 +151,28 @@ mod tests {
         assert_eq!(land((800.0, 600.0), (-1919.0, 361.0), work), rect(-1920.0, 360.0, 800.0, 600.0));
         assert_eq!(land((800.0, 600.0), (-1.0, 1399.0), work), rect(-800.0, 800.0, 800.0, 600.0));
         assert_eq!(land((2560.0, 1400.0), (-5.0, 900.0), work), work);
+    }
+    #[test]
+    fn as_large_on_every_screen() {
+        let s = |w, h, scale, density| Sight { w, h, scale, density };
+        let inches = |v: &[Sight]| same_size(v).iter().zip(v).map(|(k, s)| k / s.density).collect::<Vec<_>>();
+        let (big, small) = (s(3840.0, 2160.0, 1.5, 163.0), s(1920.0, 1080.0, 1.0, 92.0));
+        for v in [[big, small], [small, big]] {
+            let i = inches(&v);
+            assert!((i[0] - i[1]).abs() < 1e-5, "{i:?}");
+            assert_eq!(same_size(&v)[0], v[0].scale, "the main one stays as it is");
+        }
+        // Too small to read on one: all of them get larger, and stay alike.
+        let v = [Sight { scale: 1.0, ..big }, small];
+        let i = inches(&v);
+        assert!((i[0] - i[1]).abs() < 1e-5 && same_size(&v)[1] >= 0.75 - 1e-5);
+        // One that does not know its size, one that lies, and one that is turned.
+        for d in [0.0, 305.0, 20.0] {
+            assert_eq!(same_size(&[big, Sight { density: d, ..small }]), [1.5, 0.75], "{d}");
+        }
+        assert_eq!(same_size(&[big, s(1080.0, 1920.0, 1.0, 0.0)]), [1.5, 0.75]);
+        assert_eq!(same_size(&[s(800.0, 600.0, 0.5, 0.0)]), [0.75]);
+        assert!(same_size(&[]).is_empty());
     }
     fn it(k: char, w: f32) -> Item<char> {
         Item { kind: k, w }

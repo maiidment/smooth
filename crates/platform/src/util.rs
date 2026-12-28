@@ -194,6 +194,8 @@ pub struct Monitor {
     pub w: i32,
     pub h: i32,
     pub scale: f32,
+    /// Pixels per inch of the glass itself, 0 if the screen does not say.
+    pub density: f32,
     pub primary: bool,
 }
 pub fn monitors() -> Vec<Monitor> {
@@ -205,6 +207,8 @@ pub fn monitors() -> Vec<Monitor> {
             if GetMonitorInfoW(m, &mut i as *mut _ as _).as_bool() {
                 let (mut dx, mut dy) = (96, 96);
                 let _ = GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut dx, &mut dy);
+                let (mut rx, mut ry) = (0, 0);
+                let raw = GetDpiForMonitor(m, MDT_RAW_DPI, &mut rx, &mut ry).is_ok();
                 let r = i.monitorInfo.rcMonitor;
                 out.push(Monitor {
                     id: m.0 as isize,
@@ -214,6 +218,7 @@ pub fn monitors() -> Vec<Monitor> {
                     w: r.right - r.left,
                     h: r.bottom - r.top,
                     scale: dx as f32 / 96.0,
+                    density: if raw { rx as f32 } else { 0.0 },
                     primary: i.monitorInfo.dwFlags & 1 != 0,
                 });
             }
