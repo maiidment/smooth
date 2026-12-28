@@ -242,6 +242,7 @@ fn rows(l: &mut List, p: Page) {
             l.pick(tr("Place on the screen"), "", picks!(cfg.bar.edge, bar.edge; tr("Bottom") => Edge::Bottom, tr("Top") => Edge::Top));
             l.toggle(tr("On every screen"), "", cfg.bar.all_screens, |c| c.bar.all_screens ^= true);
             if cfg.bar.all_screens {
+                l.toggle(tr("Same size on every screen"), tr("As large as on the main one"), cfg.bar.same_size, |c| c.bar.same_size ^= true);
                 l.pick(
                     tr("Open apps"),
                     tr("On the bar of each screen"),

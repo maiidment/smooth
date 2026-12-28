@@ -186,6 +186,8 @@ pub struct Bar {
     pub edge: Edge,
     pub order: Vec<Island>,
     pub all_screens: bool,
+    /// The bar is as large to the eye on every screen as it is on the main one.
+    pub same_size: bool,
     /// Only with a bar on every screen.
     pub apps_on: AppsOn,
     /// Open panels beside the bar without moving its islands.
@@ -342,6 +344,7 @@ impl Default for Bar {
             edge: Edge::Bottom,
             order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
             all_screens: true,
+            same_size: true,
             apps_on: AppsOn::Everywhere,
             floating_panels: false,
             hide: Hide::Never,

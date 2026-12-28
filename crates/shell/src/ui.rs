@@ -2,7 +2,7 @@
 //! anything that has to move is declared here and carried out by the compositor.
 use crate::state::*;
 use smooth_compose::{Align, Bitmap, Painter, TextStyle};
-use smooth_core::color::{Color, Palette};
+use smooth_core::color::{rgb, Color, Palette};
 use smooth_core::{rect, Rect};
 use std::rc::Rc;
 
@@ -405,12 +405,14 @@ pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
         Drawn::Icon(b, o) => p.image_fit(b, r, *o),
         Drawn::Letter(n) => letter(p, c, n, r),
         Drawn::Dot(col) => p.fill(r, r.h / 2.0, *col),
-        // Four drops around a point.
+        // Four panes, as on the taskbar of Windows. The light comes from above, over all of them.
         Drawn::Mark => {
-            for (dx, dy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
-                let s = r.h * 0.285;
-                let q = rect(r.cx() + if dx < 0.0 { -s - 1.0 } else { 1.0 }, r.cy() + if dy < 0.0 { -s - 1.0 } else { 1.0 }, s, s);
-                p.fill(q, s * 0.38, if dx * dy > 0.0 { c.accent } else { c.accent.mix(c.text, 0.55) });
+            let (pane, half) = (r.h * 0.37, r.h * 0.0225);
+            let (top, low) = (rgb(0x5FD0FF), rgb(0x0A78D6));
+            for (y, from, to) in [(r.cy() - half - pane, top, top.mix(low, 0.48)), (r.cy() + half, top.mix(low, 0.52), low)] {
+                for x in [r.cx() - half - pane, r.cx() + half] {
+                    p.fill_gradient(rect(x, y, pane, pane), pane * 0.06, &[(0.0, from), (1.0, to)], false);
+                }
             }
         }
     }
